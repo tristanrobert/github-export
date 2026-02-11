@@ -1,4 +1,5 @@
 {
+  "target": "codeberg",
   "batchSize": 10,
   "maxParallelRepos": 5,
   "maxBatchesPerRun": 5,

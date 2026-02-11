@@ -22,16 +22,16 @@ interface Config {
 
 async function main() {
   const githubToken = process.env.GH_SOURCE_TOKEN;
-  const codebergToken = process.env.CODEBERG_TOKEN;
+  const targetToken = process.env.TARGET_TOKEN;
   const sourceOrg = process.env.GH_SOURCE_ORG;
-  const targetOrg = process.env.CODEBERG_TARGET_ORG;
+  const targetOrg = process.env.TARGET_ORG;
   const configPath = process.env.CONFIG_PATH ?? "./config/migration-config.json";
   const statePath = process.env.STATE_PATH ?? "./state/migration-state.json";
   const repoList = process.env.REPO_LIST; // Comma-separated list of repos
 
-  if (!githubToken || !codebergToken || !sourceOrg || !targetOrg) {
+  if (!githubToken || !targetToken || !sourceOrg || !targetOrg) {
     console.error("Missing required environment variables:");
-    console.error("  GH_SOURCE_TOKEN, CODEBERG_TOKEN, GH_SOURCE_ORG, CODEBERG_TARGET_ORG");
+    console.error("  GH_SOURCE_TOKEN, TARGET_TOKEN, GH_SOURCE_ORG, TARGET_ORG");
     process.exit(1);
   }
 
@@ -65,7 +65,7 @@ async function main() {
 
   const migrationConfig: MigrationConfig = {
     githubToken,
-    codebergToken,
+    targetToken,
     sourceOrg,
     targetOrg,
     statePath,

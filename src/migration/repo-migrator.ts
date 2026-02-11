@@ -1,11 +1,14 @@
-import { GitHubClient, GitHubRepo } from "../api/github-client.js";
 import { CodebergClient } from "../api/codeberg-client.js";
+import { GitHubClient, GitHubRepo } from "../api/github-client.js";
+import { GitlabClient } from "../api/gitlab-client.js";
 import { StateManager, ErrorType } from "../state/state-manager.js";
 import { syncBranches } from "./branch-sync.js";
 
 export interface MigrationConfig {
   githubToken: string;
-  codebergToken: string;
+  target: string;
+  targetBaseUrl: string;
+  targetToken: string;
   sourceOrg: string;
   targetOrg: string;
   statePath: string;
@@ -94,17 +97,20 @@ export async function migrateRepo(
     stateManager.markInProgress(repoName);
     await stateManager.save();
   }
-
-  const codebergClient = new CodebergClient({
-    token: config.codebergToken,
+  
+  const targetClient = config.target === "codeberg" ? new CodebergClient({
+    token: config.targetToken,
     org: config.targetOrg,
-  });
+  }) : new GitlabClient({
+    token: config.targetToken,
+    org: config.targetOrg,
+  }) ;
 
-  // Phase 1: Ensure repo exists on Codeberg
-  console.log(`\n[Phase 1] Ensuring repo exists on Codeberg: ${repoName}`);
+  // Phase 1: Ensure repo exists on Target
+  console.log(`\n[Phase 1] Ensuring repo exists on Target: ${repoName}`);
 
   try {
-    const { alreadyExisted } = await codebergClient.ensureRepo(
+    const { alreadyExisted } = await targetClient.ensureRepo(
       repoName,
       githubRepo.description ?? undefined,
       githubRepo.isPrivate
@@ -113,7 +119,7 @@ export async function migrateRepo(
     if (alreadyExisted) {
       console.log(`Repo already exists, continuing to branch sync`);
     } else {
-      console.log(`Repo created on Codeberg`);
+      console.log(`Repo created on Target`);
     }
 
     result.phases.repoCreation = true;
@@ -147,9 +153,9 @@ export async function migrateRepo(
     try {
       const syncResult = await syncBranches({
         sourceUrl: githubRepo.cloneUrl,
-        targetUrl: `https://codeberg.org/${config.targetOrg}/${repoName}.git`,
+        targetUrl: `https://${config.targetBaseUrl}/${config.targetOrg}/${repoName}.git`,
         sourceToken: config.githubToken,
-        targetToken: config.codebergToken,
+        targetToken: config.targetToken,
         workDir: config.workDir ?? "/tmp/migration",
       });
 
@@ -196,14 +202,14 @@ export async function migrateRepo(
 async function main() {
   const repoName = process.env.REPO_NAME;
   const githubToken = process.env.GH_SOURCE_TOKEN;
-  const codebergToken = process.env.CODEBERG_TOKEN;
+  const targetToken = process.env.TARGET_TOKEN;
   const sourceOrg = process.env.GH_SOURCE_ORG;
-  const targetOrg = process.env.CODEBERG_TARGET_ORG;
+  const targetOrg = process.env.TARGET_ORG;
   const statePath = process.env.STATE_PATH ?? "./state/migration-state.json";
 
-  if (!repoName || !githubToken || !codebergToken || !sourceOrg || !targetOrg) {
+  if (!repoName || !githubToken || !targetToken || !sourceOrg || !targetOrg) {
     console.error("Missing required environment variables:");
-    console.error("  REPO_NAME, GH_SOURCE_TOKEN, CODEBERG_TOKEN, GH_SOURCE_ORG, CODEBERG_TARGET_ORG");
+    console.error("  REPO_NAME, GH_SOURCE_TOKEN, TARGET_TOKEN, GH_SOURCE_ORG, TARGET_ORG");
     process.exit(1);
   }
 
@@ -220,7 +226,7 @@ async function main() {
 
   const config: MigrationConfig = {
     githubToken,
-    codebergToken,
+    targetToken,
     sourceOrg,
     targetOrg,
     statePath,

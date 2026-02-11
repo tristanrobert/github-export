@@ -1,6 +1,6 @@
 # github-export
 
-Migrate GitHub organization repositories to Codeberg with full history, branches, issues, PRs, and more.
+Migrate GitHub organization repositories to Codeberg or Gitlab with full history, branches, issues, PRs, and more.
 
 ## Features
 
@@ -14,7 +14,7 @@ Migrate GitHub organization repositories to Codeberg with full history, branches
 
 - Node.js >= 20.0.0
 - GitHub personal access token (with repo scope)
-- Codeberg personal access token
+- Codeberg or Gitlab personal access token
 
 ## Setup
 
@@ -29,6 +29,7 @@ Edit `config/migration-config.json`:
 
 ```json
 {
+  "target": "codeberg",
   "batchSize": 10,
   "maxParallelRepos": 5,
   "migrateOptions": {
@@ -50,9 +51,9 @@ Set environment variables:
 
 ```bash
 export GH_SOURCE_TOKEN="github_token"
-export CODEBERG_TOKEN="codeberg_token"
+export TARGET_TOKEN="target_token"
 export GH_SOURCE_ORG="source-org"
-export CODEBERG_TARGET_ORG="target-org"
+export TARGET_ORG="target-org"
 ```
 
 Run migration:

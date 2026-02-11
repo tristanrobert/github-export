@@ -1,33 +1,12 @@
 import pRetry from "p-retry";
+import { CreateRepoOption, TargetClient, TargetClientOptions, TargetRepo } from "./target-client.js";
 
-export interface CodebergRepo {
-  id: number;
-  name: string;
-  clone_url: string;
-  ssh_url: string;
-  html_url: string;
-}
-
-export interface CodebergClientOptions {
-  token: string;
-  org: string;
-  baseUrl?: string;
-}
-
-export interface CreateRepoOption {
-  name: string;
-  description?: string;
-  private?: boolean;
-  auto_init?: boolean;
-  default_branch?: string;
-}
-
-export class CodebergClient {
+export class CodebergClient implements TargetClient {
   private token: string;
   private org: string;
   private baseUrl: string;
 
-  constructor(options: CodebergClientOptions) {
+  constructor(options: TargetClientOptions) {
     this.token = options.token;
     this.org = options.org;
     this.baseUrl = options.baseUrl ?? "https://codeberg.org/api/v1";
@@ -76,9 +55,9 @@ export class CodebergClient {
     }
   }
 
-  async getRepo(repoName: string): Promise<CodebergRepo | null> {
+  async getRepo(repoName: string): Promise<TargetRepo | null> {
     try {
-      return await this.request<CodebergRepo>(
+      return await this.request<TargetRepo>(
         "GET",
         `/repos/${this.org}/${repoName}`,
       );
@@ -90,11 +69,11 @@ export class CodebergClient {
     }
   }
 
-  async createRepo(options: CreateRepoOption): Promise<CodebergRepo> {
+  async createRepo(options: CreateRepoOption): Promise<TargetRepo> {
     console.log(`Creating repo ${this.org}/${options.name}...`);
     return await pRetry(
       async () => {
-        return await this.request<CodebergRepo>(
+        return await this.request<TargetRepo>(
           "POST",
           `/orgs/${this.org}/repos`,
           options,
@@ -115,7 +94,7 @@ export class CodebergClient {
     repoName: string,
     description?: string,
     isPrivate = false,
-  ): Promise<{ repo: CodebergRepo; alreadyExisted: boolean }> {
+  ): Promise<{ repo: TargetRepo; alreadyExisted: boolean }> {
     const existing = await this.getRepo(repoName);
     if (existing) {
       console.log(`Repository ${repoName} already exists on Codeberg`);
@@ -139,8 +118,8 @@ export class CodebergClient {
   async updateRepo(
     repoName: string,
     updates: { description?: string; private?: boolean },
-  ): Promise<CodebergRepo> {
-    return await this.request<CodebergRepo>(
+  ): Promise<TargetRepo> {
+    return await this.request<TargetRepo>(
       "PATCH",
       `/repos/${this.org}/${repoName}`,
       updates,
@@ -151,13 +130,13 @@ export class CodebergClient {
     return `https://${this.token}@codeberg.org/${this.org}/${repoName}.git`;
   }
 
-  async listOrgRepos(): Promise<CodebergRepo[]> {
-    const allRepos: CodebergRepo[] = [];
+  async listOrgRepos(): Promise<TargetRepo[]> {
+    const allRepos: TargetRepo[] = [];
     let page = 1;
     const limit = 50;
 
     while (true) {
-      const repos = await this.request<CodebergRepo[]>(
+      const repos = await this.request<TargetRepo[]>(
         "GET",
         `/orgs/${this.org}/repos?page=${page}&limit=${limit}`,
       );
